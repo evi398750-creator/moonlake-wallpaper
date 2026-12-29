@@ -9,6 +9,7 @@ namespace Moonlake
     {
         internal enum Reason { None, Locked, Game, Intro }
         const string IntroMutex=@"Local\LumosIntro-Play-84F3A6";
+        internal const string Cue=@"Local\Moonlake-Ready-84F3A6";
         readonly Func<bool?> scan;
         readonly string introName;
         long nextScan;
@@ -34,7 +35,10 @@ namespace Moonlake
             if(intro!=IntPtr.Zero)
             {
                 CloseHandle(intro);
-                return Reason.Intro;
+                System.Threading.EventWaitHandle ready;
+                if(introName!=IntroMutex || !System.Threading.EventWaitHandle.TryOpenExisting(Cue,out ready))
+                    return Reason.Intro;
+                ready.Dispose();
             }
             if(now>=nextScan)
             {

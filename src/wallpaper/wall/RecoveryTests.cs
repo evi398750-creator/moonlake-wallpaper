@@ -43,6 +43,10 @@ namespace Moonlake
                 Directory.Delete(editions);
                 Directory.Delete(temp);
             }
+            var size=new System.Drawing.Size(2560,1600);
+            Check(!PlaybackHealth.ScreenChanged(size,size),"same resolution preserves playback");
+            Check(!PlaybackHealth.ScreenChanged(size,System.Drawing.Size.Empty),"transient missing screen ignored");
+            Check(PlaybackHealth.ScreenChanged(size,new System.Drawing.Size(1920,1080)),"resize reconnects player");
             var h=new PlaybackHealth();
             h.Start(0);
             Check(!h.Stalled(1500,100),"Initial decoder progress");

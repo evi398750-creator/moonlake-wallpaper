@@ -150,14 +150,14 @@ namespace Lumos
                 Check(gate.Sample(350, true, true) == DesktopReady.State.Waiting &&
                     gate.Sample(365, true, true) == DesktopReady.State.Waiting &&
                     gate.Sample(366, true, true) == DesktopReady.State.Ready, "loss of input desktop resets wait");
-                Check(LoginView.OpeningFrame(0)==10 && LoginView.OpeningFrame(.080)>10,"first motion without a static cover");
-                int prior=10;
-                for(int k=0;k<=9000;k++){
+                Check(LoginView.OpeningFrame(0)==0 && LoginView.OpeningFrame(.080)>0,"first motion without a static cover");
+                int prior=0;
+                for(int k=0;k<=4100;k++){
                     int next=LoginView.OpeningFrame(k*.001);
-                    if(next<prior||next>prior+1||next>215)throw new Exception("Animation continuity");
+                    if(next<prior||next>prior+1||next>95)throw new Exception("Animation continuity");
                     prior=next;
                 }
-                Check(prior==215 && LoginView.OpeningFrame(1.5)==36,"intro rejoins normal timeline without jumping");
+                Check(prior==95 && LoginView.OpeningFrame(1.5)==36,"four-second fallback follows clip time");
                 gate = new DesktopReady();
                 Check(gate.Sample(100, false, true) == DesktopReady.State.Waiting &&
                     gate.Sample(1999, false, true) == DesktopReady.State.Waiting &&
@@ -166,13 +166,19 @@ namespace Lumos
                 gate = new DesktopReady();
                 Check(gate.Sample(5000, false, false) == DesktopReady.State.Waiting &&
                     gate.Sample(149999, true, false) == DesktopReady.State.Waiting &&
-                    gate.Sample(150000, true, false) == DesktopReady.State.TimedOut, "no input desktop cannot pass and times out");
+                    gate.Sample(150000, true, false) == DesktopReady.State.Waiting &&
+                    gate.Sample(165000, true, false) == DesktopReady.State.TimedOut, "no input desktop cannot pass and times out");
+                gate = new DesktopReady();
+                Check(gate.Sample(158000,true,true)==DesktopReady.State.Waiting &&
+                    gate.Sample(158016,true,true)==DesktopReady.State.Ready,"late unlock before task deadline");
+                Check(DesktopReady.PollMs(3000,false)==32 && DesktopReady.PollMs(60000,false)==200 &&
+                    DesktopReady.PollMs(60000,true)==16,"back off during lock and resume fast sampling");
                 using(var reel=new Reel()){
-                    for (int i=0;i<216;i++){
+                    for (int i=0;i<96;i++){
                         var img=reel.Frame(i);
                         if(img.PixelWidth!=1440||img.PixelHeight!=900)throw new Exception("Bad backup frame " + i);
                     }
-                    Check(true, "All 216 fallback frames decoded");
+                    Check(true, "All 96 fallback frames decoded");
                 }
                 string fake = Path.Combine(Environment.CurrentDirectory,"sandbox " + Guid.NewGuid().ToString("N"));
                 string src = Path.Combine(fake, "测试原件");

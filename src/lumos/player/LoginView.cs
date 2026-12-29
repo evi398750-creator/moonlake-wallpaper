@@ -17,19 +17,20 @@ namespace Lumos
     internal sealed class Reel : IDisposable
     {
         readonly Stream input;
-        readonly int[] offsets=new int[217];
+        internal const int Duration=4, Rate=24, Count=Duration*Rate;
+        readonly int[] offsets=new int[Count+1];
         internal Reel()
         {
             input=typeof(Reel).Assembly.GetManifestResourceStream("Lumos.reel");
             if(input==null)throw new FileNotFoundException("Incomplete reel");
             var reader=new BinaryReader(input);
-            offsets[0]=216*4;
-            for(int n=0;n<216;n++)offsets[n+1]=checked(offsets[n]+reader.ReadInt32());
-            if(offsets[216]!=input.Length)throw new InvalidDataException();
+            offsets[0]=Count*4;
+            for(int n=0;n<Count;n++)offsets[n+1]=checked(offsets[n]+reader.ReadInt32());
+            if(offsets[Count]!=input.Length)throw new InvalidDataException();
         }
         internal BitmapSource Frame(int i)
         {
-            i=Math.Max(0,Math.Min(215,i));
+            i=Math.Max(0,Math.Min(Count-1,i));
             byte[] bytes=new byte[offsets[i+1]-offsets[i]];
             input.Position=offsets[i];
             for(int at=0;at<bytes.Length;){
@@ -67,10 +68,7 @@ namespace Lumos
         double lastPosition,lastAdvance,offset,verifyAt,hiddenSince=-1;
         internal static int OpeningFrame(double seconds)
         {
-            // The source begins almost black. Start on a visible frame and
-            // merge continuously into normal speed at 1.5 s.
-            double lead=Math.Max(0,1-seconds/1.5);
-            return Math.Min(215,(int)(seconds*24+10*lead+.00001));
+            return Math.Max(0, Math.Min(Reel.Count-1,(int)(seconds*Reel.Rate+.00001)));
         }
         string via="preload";
         internal LoginView(Application host){app=host;}
@@ -111,7 +109,7 @@ namespace Lumos
                     Playback.OpenedAt(opening.Elapsed.TotalSeconds);
                 };
                 player.MediaFailed+=delegate{bad=true;};
-                player.MediaEnded+=delegate{if(!compat && clock.IsRunning && clock.Elapsed.TotalSeconds>=8.55)End("ended");};
+                player.MediaEnded+=delegate{if(!compat && clock.IsRunning && clock.Elapsed.TotalSeconds>=Reel.Duration-.025)End("ended");};
                 player.Open(new Uri(file,UriKind.Absolute));
             }catch{bad=true;} else bad=true;
         }
@@ -165,7 +163,7 @@ namespace Lumos
             if(reel==null){End("failed-reel",4);return;}
             compat=true;
             via="reel-"+reason;
-            offset=verified?clock.Elapsed.TotalSeconds-Math.Min(8.8,lastPosition):0;
+            offset=verified?clock.Elapsed.TotalSeconds-Math.Min(Reel.Duration,lastPosition):0;
             try{if(player!=null)player.Close();}catch{}
         }
         // This probe only samples the clip's own VideoDrawing, never the desktop.
@@ -184,14 +182,21 @@ namespace Lumos
                 return lit>4;
             }catch{return false;}
         }
+        System.Threading.EventWaitHandle cue;
+        bool armed;
         void Step(object sender,EventArgs args)
         {
             if(finished)return;
             double s=clock.Elapsed.TotalSeconds;
+            if(!armed && s>=.82){
+                armed=true;
+                try { cue=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.ManualReset,@"Local\Moonlake-Ready-84F3A6"); } catch {}
+            }
+            if(cue!=null && s>=3.77)cue.Set();
             bool down=Skip();
             if(down&&!held){End("skipped");return;}
             held=down;
-            if(s>14){End("failed-timeout",4);return;}
+            if(s>Reel.Duration+.5){End("failed-timeout",4);return;}
             if(s>=verifyAt){
                 verifyAt=s+.42;
                 if(!DesktopReady.Accessible()){End("interrupted-locked");return;}
@@ -222,11 +227,11 @@ namespace Lumos
                 else try{
                     double pos=player.Position.TotalSeconds;
                     if(pos>lastPosition){lastPosition=pos;lastAdvance=s;}
-                    if(!verified && s>=nextProbe && (s>=1.50||reel==null)){
+                    if(!verified && s>=nextProbe && (s>=.35||reel==null)){
                         nextProbe=s+.16;
-                        if((Math.Abs(pos-s)<.085||reel==null) && HasLight()){
+                        if((Math.Abs(pos-s)<.048||reel==null) && HasLight()){
                             verified=true;via="instant-mp4";cover.Visibility=Visibility.Collapsed;
-                        }else if(s>2.1)UseReel("unverified");
+                        }else if(s>1.22)UseReel("unverified");
                     }
                     if(s-lastAdvance>1.05)UseReel("stall");
                 }catch{UseReel("read");}
@@ -240,20 +245,23 @@ namespace Lumos
                     cover.Visibility=Visibility.Collapsed;
                 }
             }
-            double left=9.0-lastPosition;
-            if(left<.035){End("ended");return;}
-            if(left<.60){
+            // The flyer matches across the change of scenery. A long alpha
+            // fade would show two balls and duplicate the wing silhouettes.
+            double left=Reel.Duration-s;
+            if(left<=0.0){End("ended");return;}
+            if(left<.18){
                 if(!layered){
                     SetWindowLongW(hwnd,-20,GetWindowLongW(hwnd,-20)|0x80000);
                     layered=true;
                 }
-                SetLayeredWindowAttributes(hwnd,0,Playback.FadeAlpha(left),2);
+                SetLayeredWindowAttributes(hwnd,0,Playback.FadeAlpha(left*3.4),2);
             }
         }
         void End(string why,int code=0)
         {
             if(finished)return;
             finished=true;poll.Stop();
+            if(cue!=null){cue.Set();cue.Dispose();cue=null;}
             try{if(win!=null && win.IsVisible)win.Close();}catch{}
             try{if(player!=null)player.Close();}catch{}
             if(reel!=null)reel.Dispose();

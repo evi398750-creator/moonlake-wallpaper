@@ -33,15 +33,16 @@ namespace LakePicker {
             Assert(Switch.Apply(root,item,fake)==0&&File.ReadAllText(still)=="new"&&File.ReadAllText(vid)=="now","apply");
             Assert(Directory.GetFiles(root).Length==2,"no dangling backup files");
             int id=0;
-            foreach(string key in new[]{"NightMail","Letter","Magic","Quiet"}){
+            foreach(string key in new[]{"Ripple","NightMail","Letter","Magic","Quiet"}){
                 string img=key=="Letter"?@"..\Letter.jpg":key=="Magic"?@"..\Magic.jpg":@"..\wall\Moonlake.jpg";
+                if(key=="Ripple")img=@"..\Ripple.jpg";
                 if(key=="NightMail")img=@"..\NightMail.jpg";
                 if(key=="Letter"&&!File.Exists(img))img=@"..\second-full.png";
                 string output=Path.Combine(folder,key+".jpg");
                 if(File.Exists(img))File.Copy(Path.GetFullPath(img),output,true);
                 else{
                     byte[] pixels=new byte[640];
-                    for(int j=0;j<pixels.Length;j++)pixels[j]=(byte)(60+65*id);
+                    for(int j=0;j<pixels.Length;j++)pixels[j]=(byte)(25+45*id);
                     var sample=BitmapSource.Create(16,10,96,96,PixelFormats.Bgr32,null,pixels,64);
                     var jpeg=new JpegBitmapEncoder();
                     jpeg.Frames.Add(BitmapFrame.Create(sample));
@@ -52,11 +53,11 @@ namespace LakePicker {
             }
             var picker=new Picker(root);
             Assert(picker.InstalledIndex()==0,"fallback to first edition when no frame matches");
-            foreach(string key in new[]{"Quiet","Magic","Letter","NightMail"}){
+            foreach(string key in new[]{"Quiet","Magic","Letter","NightMail","Ripple"}){
                 var choice=new Pick(root,key,"","");
                 Assert(Switch.Apply(root,choice,fake)==0,"install mock "+key);
                 int index=picker.InstalledIndex();
-                Assert(index==(key=="Quiet"?3:key=="Magic"?2:key=="Letter"?1:0),"identify "+key);
+                Assert(index==(key=="Quiet"?4:key=="Magic"?3:key=="Letter"?2:key=="NightMail"?1:0),"identify "+key);
                 picker.Select(index,false);
             }
             var panel=(FrameworkElement)picker.Content;

@@ -12,7 +12,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("月夜壁纸")]
 [assembly: AssemblyDescription("月夜壁纸 · Windows 桌面播放器")]
 [assembly: AssemblyProduct("月夜壁纸")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
 
 namespace Moonlake
 {
@@ -72,6 +72,10 @@ namespace Moonlake
             if(pos>=0 && pos!=last){advanced=now;last=pos;}
             return now-advanced>7000;
         }
+        internal static bool ScreenChanged(Size before,Size now)
+        {
+            return now.Width>0 && now.Height>0 && before!=now;
+        }
         internal static int Delay(int failures)
         {
             return Math.Min(60000,1500<<Math.Min(6,Math.Max(0,failures-1)));
@@ -112,6 +116,7 @@ namespace Moonlake
         volatile bool locked;
         int resetRequested;
         long lastTick;
+        Size renderSize;
         long startAfter,launched;
         int failures,result;
         bool simplePlayback;
@@ -295,6 +300,7 @@ namespace Moonlake
             if(!File.Exists(Movie)){Fail(21);return;}
             string id=Guid.NewGuid().ToString("N");
             string n=Name+"-"+id;
+            renderSize=SystemInformation.PrimaryMonitorSize;
             launched=clock.ElapsedMilliseconds;
             health.Start(launched);
             try
@@ -381,7 +387,7 @@ namespace Moonlake
             {
                 if(!cycle&&status.ReadInt32(0)!=Blocked)StateLog.Record("paused "+blocked);
                 Release();
-                startAfter=ms+1650;
+                startAfter=blocked==Policy.Reason.Game ? ms+1650 : ms;
                 if(blocked==Policy.Reason.Game)
                     ShowState(Blocked,"无畏契约 · 已暂停","已释放视频占用。退出《无畏契约》后自动恢复，切换窗口时保持暂停。");
                 else if(blocked==Policy.Reason.Intro)
@@ -389,12 +395,12 @@ namespace Moonlake
                 else ShowState(Blocked,"锁屏 · 已暂停","解锁后，壁纸会自动恢复。");
                 return;
             }
-            if(wake && !cycle && child!=null)
+            if(wake && !cycle && child!=null && PlaybackHealth.ScreenChanged(renderSize,SystemInformation.PrimaryMonitorSize))
             {
                 Release();
                 failures=0;
-                startAfter=ms+800;
-                StateLog.Record("display-or-wake reconnect");
+                startAfter=ms+250;
+                StateLog.Record("resolution-change reconnect");
                 ShowState(Starting,"恢复画面","正在重新连接显示器。");
                 return;
             }

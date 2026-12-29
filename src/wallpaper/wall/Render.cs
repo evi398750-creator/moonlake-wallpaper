@@ -10,13 +10,22 @@ namespace Moonlake
 {
     internal static class ContinuousTrack
     {
-        // NightMail.play.mp4 holds one copy of the frames. Its time index
+        // Each .play.mp4 holds one copy of the frames. Its time index
         // reuses those frames for 12 hours without a stop, seek or reopen.
         internal static string Pick(string clip)
         {
             try
             {
-                string name=Path.Combine(Path.GetDirectoryName(clip),"版本","NightMail.play.mp4");
+                string current=Match(clip,"Ripple.play.mp4");
+                return current!=clip ? current : Match(clip,"NightMail.play.mp4");
+            }
+            catch {return clip;}
+        }
+        static string Match(string clip,string file)
+        {
+            try
+            {
+                string name=Path.Combine(Path.GetDirectoryName(clip),"版本",file);
                 if(!File.Exists(name)||(File.GetAttributes(name)&FileAttributes.ReparsePoint)!=0)return clip;
                 using(var stream=File.OpenRead(name))
                 using(var read=new BinaryReader(stream))
@@ -108,6 +117,8 @@ namespace Moonlake
         bool continuous;
         long openedAt=-1, advancedAt;
         bool visible, quitting, test;
+        EventWaitHandle cue;
+        bool waiting;
         Guid timeUnit = Guid.Empty;
 
         [DllImport("mfplay.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
@@ -192,6 +203,8 @@ namespace Moonlake
             {
                 if (!probe)
                 {
+                    EventWaitHandle sync;
+                    if(EventWaitHandle.TryOpenExisting(Policy.Cue,out sync))r.cue=sync;
                     r.stop = EventWaitHandle.OpenExisting(run+"-stop");
                     r.ready = EventWaitHandle.OpenExisting(run+"-ready");
                     r.timeline = MemoryMappedFile.OpenExisting(run+"-position",MemoryMappedFileRights.ReadWrite);
@@ -211,7 +224,7 @@ namespace Moonlake
                 r.movie=started;
                 Marshal.ThrowExceptionForHR(hr);
                 Trace("Initialized");
-                r.timer.Interval = 110;
+                r.timer.Interval = r.cue==null ? 110 : 16;
                 r.timer.Tick += r.Tick;
                 r.timer.Start();
                 Application.Run();
@@ -230,6 +243,7 @@ namespace Moonlake
                 }
                 if (r.Handle!=IntPtr.Zero && IsWindow(r.Handle)) r.DestroyHandle();
                 r.timer.Dispose();
+                if(r.cue!=null)r.cue.Dispose();
                 if (r.ready!=null) r.ready.Dispose();
                 if (r.progress!=null) r.progress.Dispose();
                 if (r.timeline!=null) r.timeline.Dispose();
@@ -265,6 +279,13 @@ namespace Moonlake
                     if (now>12000) End(23);
                     return;
                 }
+                if(waiting){
+                    if(!cue.WaitOne(0) && now-openedAt<3400)return;
+                    waiting=false;
+                    movie.Play();
+                    advancedAt=now;
+                    StateLog.Record("intro-resume");
+                }
                 Clock pos;
                 movie.GetPosition(ref timeUnit,out pos);
                 int ms=(int)(pos.ticks/10000);
@@ -277,7 +298,7 @@ namespace Moonlake
                 }
                 if (ms!=oldPosition) { oldPosition=ms;advancedAt=now; }
                 if (now-advancedAt>(visible?2500:7000)) { End(25);return; }
-                if (!visible && ms>=185)
+                if (!visible && ms>=(cue==null?185:100))
                 {
                     if (!test)
                     {
@@ -294,7 +315,7 @@ namespace Moonlake
                         if(!diagnostic) StateLog.Record(continuous?"continuous-track":"standard-track");
                         ready.Set();
                     }
-                    visible=true;
+                    visible=true;timer.Interval=110;
                 }
                 if (test && (continuous ? ms>32800 : ms>430 && loops>=1)) { Trace("PASS loop at "+ms+" ms"); End(0); }
                 if (test && now>70000) End(25);
@@ -313,6 +334,11 @@ namespace Moonlake
                 if (code==0 && openedAt<0)
                 {
                     openedAt=advancedAt=clock.ElapsedMilliseconds;
+                    if(cue!=null && !cue.WaitOne(0)){
+                        movie.Pause();
+                        waiting=true;
+                        StateLog.Record("intro-prepared");
+                    }
                     System.Drawing.Size size,ar;
                     movie.GetNativeVideoSize(out size, out ar);
                     if(size.Width<2 || size.Height<2) { End(23); return; }
@@ -342,7 +368,13 @@ namespace Moonlake
                 m.Result=IntPtr.Zero;
                 return;
             }
-            if (!quitting && (m.Msg==0x10 || m.Msg==0x02 || m.Msg==0x7E)) End(24);
+            // Revalidate the existing video surface on display notifications.
+            // The controller restarts only for an actual primary size change.
+            if (!quitting && m.Msg==0x7E){
+                nextVerify=(int)clock.ElapsedMilliseconds+240;
+                nextSample=nextVerify+250;
+            }
+            if (!quitting && (m.Msg==0x10 || m.Msg==0x02)) End(24);
             base.WndProc(ref m);
         }
     }

@@ -15,7 +15,7 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("魔法开场")]
 [assembly: AssemblyDescription("Windows 登录动画播放器")]
 [assembly: AssemblyProduct("魔法开场")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.4.0")]
 
 namespace Lumos
 {
@@ -83,9 +83,15 @@ namespace Lumos
         long stableSince = -1;
         static readonly int session=System.Diagnostics.Process.GetCurrentProcess().SessionId;
 
+        // Keep the final seconds of the scheduled task for playback and shutdown.
+        internal static int PollMs(long elapsed,bool input)
+        {
+            if(input)return 16;
+            return elapsed<8000?32:elapsed<30000?80:200;
+        }
         internal State Sample(long ms, bool shell, bool input)
         {
-            if (ms >= 150000) return State.TimedOut;
+            if (ms >= 165000) return State.TimedOut;
             if (!input || !shell) stableSince = -1;
             else if (stableSince < 0) stableSince = ms;
             else if (ms - stableSince >= 16) return State.Ready;
@@ -105,7 +111,7 @@ namespace Lumos
                 bool input = Accessible();
                 Playback.InputAvailable(input);
                 State state = gate.Sample(watch.ElapsedMilliseconds, shell, input);
-                var period=TimeSpan.FromMilliseconds(input ? 16 : 32);
+                var period=TimeSpan.FromMilliseconds(PollMs(watch.ElapsedMilliseconds,input));
                 if(poll.Interval!=period) poll.Interval=period;
                 if (state == State.Waiting) return;
                 poll.Stop();

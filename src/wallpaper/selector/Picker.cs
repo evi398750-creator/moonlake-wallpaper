@@ -60,11 +60,11 @@ namespace LakePicker {
             var item=new Pick(dir,file,name,hint);
             if(!item.Valid)return;
             var content=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(8)};
-            var thumb=Photo(item.Still,200);thumb.Width=80;thumb.Height=50;
+            var thumb=Photo(item.Still,200);thumb.Width=56;thumb.Height=42;
             content.Children.Add(thumb);
-            var labels=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,0,0)};
-            labels.Children.Add(Text(name,15,"#EBF2FB"));
-            var small=Text(hint,12,"#A7BBD2");small.Margin=new Thickness(0,6,0,0);
+            var labels=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(6,0,0,0)};
+            labels.Children.Add(Text(name,13,"#EBF2FB"));
+            var small=Text(hint,11,"#A7BBD2");small.Margin=new Thickness(0,6,0,0);
             labels.Children.Add(small);content.Children.Add(labels);
             var card=new Border{CornerRadius=new CornerRadius(8),BorderThickness=new Thickness(1.6),
                 Margin=new Thickness(6,0,6,0),Child=content,Cursor=Cursors.Hand};
@@ -111,6 +111,7 @@ namespace LakePicker {
             actions.Children.Add(pause);actions.Children.Add(apply);
             details.Children.Add(name);details.Children.Add(actions);body.Children.Add(details);body.Children.Add(tabs);
             layout.Children.Add(body);Content=new Viewbox{Child=layout,Stretch=Stretch.Uniform};
+            Add("Ripple","湖畔 · 回响","掠水与开场联动");
             Add("NightMail","湖畔 · 夜邮","列车与猫头鹰");
             Add("Letter","湖畔 · 来信","男巫背影与流光");
             Add("Magic","湖畔 · 流光","女巫背影与流光");

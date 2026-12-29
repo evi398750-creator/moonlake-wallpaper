@@ -250,7 +250,7 @@ namespace Lumos
             // Use the playhead, not wall time. The decoder may pause while
             // the rest of the desktop and GPU drivers are loading.
             if (left <= 0.03) { Finish(null, "ended"); return; }
-            if (left < 0.60)
+            if (left < 0.18)
             {
                 // Blend the entire top-level window only at the very end.
                 // Avoid software-rendering the video in a transparent WPF window.
@@ -261,7 +261,7 @@ namespace Lumos
                     layered = true;
                     timer.Interval = TimeSpan.FromMilliseconds(16);
                 }
-                SetLayeredWindowAttributes(handle, 0, FadeAlpha(left), 2);
+                SetLayeredWindowAttributes(handle, 0, FadeAlpha(left*3.4), 2);
             }
         }
 
