@@ -1,0 +1,47 @@
+﻿魔法开场  /  Lumos
+哈利·波特主题，原创的湖畔魔法学院与金色飞贼
+
+登录播放器 1.6
+程序会提前准备窗口和视频，在主桌面解锁、系统桌面就绪且稳定至少 16 毫秒后显示。最长等待 150 秒，超时自动退出。
+等待解锁时预先准备首帧布局。若程序启动时桌面已经可用，则优先显示内置首帧，再开启视频解码。
+为尽快出画，登录时从已有亮度的画面开始，以内置的 1440 × 900 画面先播放，约 1.5 秒后与正片时间线对齐。原始视频就绪、同步且出现有效画面时切换到高清正片。视频加载过慢、画面异常或播放卡住时，会由内置画面继续播放。原始视频和手动预览保留完整淡入。请保留 player/SafetyReel.bin 以便重新编译。
+计时记录中的 firstPaint 表示程序启动计时到首次呈现内容的间隔，inputToPaint 表示检测到当前桌面可用后到首次呈现的间隔。单位为秒，未测得时记为负数。两个时间都不包含 Windows 启动或任务调度所需的时间。
+除最近一次状态外，Lumos-login-history.log 最多保留 10 次结束记录，包含启动时间、播放方式和耗时。检查程序自己的画面时不读取桌面，不保存截屏。
+
+使用
+打开 Lumos.mp4 即可观看。全片 9 秒，2560 × 1600，60 帧/秒，H.264，无音轨。
+将「魔法开场.exe」与 Lumos.mp4 放在同一文件夹。打开程序后可以全屏预览。按 Esc、空格或单击画面可跳过。
+开启登录播放后，每次登录当前 Windows 账户时会在主屏播放一次。播放器优先创建当前用户的普通权限登录任务，系统不允许时回退为启动文件夹快捷方式。登录任务不保存密码，不修改系统引导和锁屏。播放器会等可见桌面就绪，其他应用获得焦点时仍可播放。
+再次打开此目录的「魔法开场.exe」并取消登录播放即可停用，同时清理未改动的安装副本。
+程序为本地编译的未签名应用。安装副本在 %LOCALAPPDATA%\LumosIntro。同目录的 Lumos-last-login.log 只记录最近一次播放结果，包含启动时间、等待桌面和打开视频的耗时。正常播放完成后程序会退出。
+
+制作
+图像使用内置 ImageGen 生成。原始近景为 campus.png，以此扩展得到远景 lake.png，远景用于正片。背景原始尺寸为 1586 × 992。金色飞贼单独建模渲染，片名字形按笔画构造，水面、灯光、景深、粒子及整体画面按 2560 × 1600 输出。
+以下代码和素材仅在需要修改动画时使用，正常播放无须编译或安装开发工具。
+
+渲染环境
+Python 3.12，numpy 2.5.5，moderngl 5.13.0，opencv-python-headless 5.1.0.95，imageio-ffmpeg 0.8.2，OpenGL 3.3。
+在 snitch 文件夹内新建 frames 文件夹，使用支持 OpenMP 的 C++ 编译器构建 snitch.cpp 并在该目录运行。示例命令如下
+g++ -std=c++17 -O3 -fopenmp snitch.cpp -o snitch.exe
+.\snitch.exe
+回到源码根目录，使用已安装依赖的 Python 运行
+python film.py video cpu
+生成的 master.mp4 可命名为 Lumos.mp4。
+Windows 播放工具基于 .NET Framework 及 WPF。使用 PowerShell 在源码根目录编译
+.\player\build.ps1 -Cover .\scene03.jpg
+
+内置 ImageGen 生成提示词
+1. campus.png
+Use case: stylized-concept
+Asset type: panoramic fantasy landscape for a 16:10 monitor, full bleed, high detail at 2560 by 1600.
+An original imaginary medieval astronomical college on a cliff on a Scottish lake, seen at night from the surface of the lake. A breathtaking, quiet, cinematic architectural landscape with exceptional craft. Design this new place around a tall, narrow Gothic bell tower with a radiant gold clock face and tall pinnacles, a blue verdigris observatory dome and a cluster of elegant thin high witch-hat shaped spires with silver finials and steep slate blue roofs. A gothic library with tall, slender luminous arched cathedral windows. Hundreds of tiny amber lights. A silver ribbon of waterfall descends the steep rock cliff to the lake. On the left a soaring stone arch viaduct leads out from the forest. Pine woods, range after range of hazy mountains on either side, moonlit mist among the hills. Behind the turrets a gorgeous deep indigo night sky with a small bright full moon at upper left peeping through silver edged clouds, some tiny stars. 
+Strong centered iconic silhouette of the college, majestic verticality, towers reach 12% from the top, castle covers the middle half of image width. Horizon two thirds from top. Bottom third is very dark open water with subtle ripples, a few fine broken gold reflections. Nothing in foreground. Masterful use of negative space and aerial perspective, subtle god rays. Night photography of an exquisitely detailed, realistic miniature, filmic lens and soft glow, finely chiseled edges, finely textured stone, high contrast of sapphire shadows with luminous honey amber windows, evocative blue moonlight, enchanting and cozy. Absolutely no writing, words, people, boats, animals, particles or borders.
+
+2. lake.png 以 campus.png 为参考
+Use case: compositing. Edit the previously generated fantasy academy landscape for an exceptionally wide establishing shot of this same location from much farther away across the lake. This is outpainting: pull the camera BACK so that the existing composition covers about two thirds of the canvas, still centered. It's vital that we now see a generous amount of spectacular starry night sky ABOVE the tallest spire, and much more wilderness on the sides. The very tip of the highest tower should be one fifth of the way down the image. Preserve the gorgeous intricate architecture and lighting, the cool deep midnight blue color palette and glowing golden candlelit windows. Keep the moon in the upper left quadrant. Extend the forested mountain ranges both sides and the dark open water in foreground, with elegant, narrow, broken vertical trails of golden reflected window light on it. There should be nothing in the bottom third of the image except dark water and reflections. A sense of awe in the grand scale of the Scottish mountain ranges and night sky, mist in the valleys, layers of atmospheric perspective, silver rimmed wispy dark clouds, a very subtle Milky Way going across, dramatic cinematic lighting. Dramatic widescreen 16:10, ultra high detail. Never add text, people, boats, objects in the air or foreground.
+
+配套锁屏 · 雪夜来信
+原画 Snowlight.png 使用内置 ImageGen 以 lake.png 为参考生成，经 Lanczos 缩放至 2560 × 1600，另存为静态 JPEG，供 Windows 锁屏使用。原画和生成提示词均收录于此包。
+
+Make a new premium 16:10 landscape **static art wallpaper** for a Windows lock screen, filling the image edge to edge. Use the reference picture for the EXACT SAME Gothic academy across the lake, its clock tower, blue copper observatory dome, many spires, glowing amber windows, bridge to left and fine waterfall, reflected with exquisite natural colors. A quietly magical scene in the world of Harry Potter, photographed from a slightly different angle at night. Now we are at an open stone balcony on the opposite shore with a view across the clear lake. It is midwinter. The Scottish fir forests, mountain ridges and slate roofs are lightly dusted with snow catching cool moonlight. Place the beautiful castle silhouette in the middle distance, spanning the central half, its tallest spire reaches no higher than 37 percent down from the TOP. Open deep ink-blue starry sky very important in the upper central third, richly subtle but DARK and clean for future OS clock, no bright details there, no arch, no texts. A luminous moon off to left, high wispy silver clouds on the edges, tendrils of silver mist in the valleys. Reflections of the castle break up into warm patches across dark gently rippling lake. At the very bottom a narrow old weathered stone sill, snow on edge. On it on the RIGHT side, a warmly glowing small beautifully weathered brass gothic lantern with real glass and gently flickering single ivory candle lit within, a cream folded letter with a distinctive crimson wax seal, next to it a delicate real Golden Snitch with fine engraved antique-gold chased metal sphere and two long translucent silver-gold filigree wings, like a precious tiny jewel just caught. Small quiet foreground vignette, integrated naturally to the right lower corner, its soft golden light falls on the snow. Few sparse out-of-focus tiny snow crystals catching the light by lantern. No other clutter. The rest, including the entire left side, is the uninterrupted view over the lake. Deep cinematic photorealism, painterly sense of atmosphere like a luxurious classic fantasy film, exquisite realism in materials, soft highlights, not oversharpened, subtle film grain, true depth. Full bleed wide 2560x1600 landscape ratio. No people, no animals, no words, no typography, no UI or numbers or watermark.
+

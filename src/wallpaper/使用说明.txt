@@ -1,0 +1,45 @@
+﻿月夜壁纸
+主屏 2560 × 1600，16 秒循环，静音。夜邮版每秒 60 帧，其余三版每秒 24 帧。
+
+选择壁纸
+「湖畔 · 夜邮」为当前默认版，保留来信版的构图和男巫背影。新增过桥的蒸汽列车、捎着信的猫头鹰、石板上的金色脚印和穿过彩窗的灯光。
+「湖畔 · 来信」采用男巫背影、细化的城堡和彩窗，保留流光、星光、瀑布、水面和烛火的动态效果。
+「湖畔 · 流光」为原女巫增强版，金色的飞行轨迹掠过湖面，远处有流星和水波。使用 5120 × 3200 的中间渲染缓冲区进行四倍采样，再以 2560 × 1600 输出。超采样用于平滑边缘，不能补回原画没有的细节。
+「湖畔 · 微光」为轻动态版，窗光与倒影的变化更轻柔。
+打开「壁纸对比.exe」，点击缩略图或用左右方向键切换预览，按空格键暂停或继续。点击「设为桌面」会同步切换动态视频和 Windows 的固定背景图。打开选择器会自动识别当前壁纸。四种版本都保留，只在手动选择时切换。选好后按 Esc 关闭预览，释放预览占用。
+
+桌面播放
+夜邮版的 16 秒动画共 960 帧。版本目录中的 NightMail.play.mp4 供播放器连续播放。它用同一组画面连续排了 12 小时，播放期间每 16 秒自然接回首帧。连续运行 12 小时后播放器会重新从头播放。文件与所选壁纸不匹配、文件缺失或解码异常时，播放器可回退到普通循环。要预览或分享一轮动画，请打开 NightMail.mp4。
+正常播放时只监测进度。启动或疑似停顿时，播放器会检查自己画面中钟楼的一小块区域，不保存图片。
+打开「月夜壁纸.exe」管理播放和登录自启。关闭面板后，仍可通过系统托盘中的月亮图标操作。
+全屏视频、最大化窗口、演示和其他游戏不会触发暂停。运行《无畏契约》时，播放器会释放视频进程，保留当前静态画面。切换窗口或最小化游戏时仍暂停。退出游戏后几秒内自动恢复。
+轻量控制程序约每秒核对一次进程列表，仅匹配当前会话的 VALORANT.exe 或 VALORANT-Win64-Shipping.exe。单独打开拳头客户端或运行反作弊服务不会触发暂停。此版本不再读取 Games.txt。
+锁屏和配套登录动画期间也会暂停。多种情况重叠时，等全部结束再恢复。手动停止后，请在面板或托盘中重新启用。
+播放器在唤醒、解锁、显示器变化和检测到画面卡住时尝试重连。重连期间使用所选的固定背景图。%LOCALAPPDATA%\MoonlakeWallpaper\last-state.log 记录近期状态和重试原因，不记录屏幕内容。运行月夜壁纸.exe --position 可通过进程退出码读取播放位置（毫秒）。
+点击「完全退出」可关闭壁纸程序。Windows 仍保留所选版本的固定背景图。
+请将两个程序、版本目录、Moonlake.jpg 和 Moonlake.mp4 一并保留。移动文件前先关闭「登录时自动运行」，再点「完全退出」。移动后重新选择一次壁纸以更新路径，按需开启登录自启。
+
+源码与重建
+本压缩包仅含动态桌面壁纸及对比工具的源码和原画。登录动画由独立程序播放，源码不在此包中。日常使用无需编译。
+在 Windows 中分别运行 wall/build.ps1、selector/build.ps1 编译两个程序。对比工具的构建脚本使用模拟数据离屏测试，不会修改桌面。若尚未生成静帧，测试会使用空白缩略图。
+重建视频需支持 OpenGL 3.3 的显卡以及安装了 numpy、moderngl、opencv-python-headless、imageio-ffmpeg 的 Python 环境。先在 snitch 目录内新建 frames 文件夹，使用支持 OpenMP 的 C++ 编译器编译 snitch.cpp，在 snitch 目录内执行编译结果，生成 120 帧振翅模型。随后在解压目录依次执行
+
+python enchanted/letter.py render
+python enchanted/continuous.py
+python letter.py render
+python editions.py render
+python wallfilm.py
+python wallfilm.py render
+
+将 enchanted 目录生成的 NightMail.jpg、NightMail.mp4、NightMail.play.mp4 与原来的 Letter.jpg、Letter.mp4、Magic.jpg 和 Magic.mp4 放到应用目录下的「版本」文件夹。在该文件夹内另存 wall/Moonlake.jpg 和 wall/Moonlake.mp4，分别命名为 Quiet.jpg 和 Quiet.mp4。两个编译好的程序应放在应用目录根部，另将默认的 NightMail.jpg 和 NightMail.mp4 各复制一份到根部，分别命名为 Moonlake.jpg 和 Moonlake.mp4。打开「壁纸对比.exe」并点击「设为桌面」完成设置。
+
+图像与动画
+lake.png 是取景参考，moonlight.png 是四版共用的背景原画。夜邮和来信两版叠加 backfigure.png 和 stonework.png 两个局部图层。原画由内置 ImageGen 生成。动态效果由 OpenGL 着色器、三维振翅模型、粒子运动和照明生成。
+
+内置 ImageGen 提示词 · 湖畔（参考 lake.png）
+Use case: compositing
+Asset type: a full bleed cinematic desktop background. Landscape 16:10, highest resolution possible, 2560 by 1600.
+Make an entirely original cinematic night landscape using the supplied image of a fantasy astronomy college across a Scottish lake as reference, keeping the recognizable architectural features, particularly the clock spire, blue observatory dome, long stained glass hall, and bridge. A new view from the near shore, with ONE original character on the right. Aim for exquisite detail and visual storytelling, like a still shot on a real film set. No titles or type.
+Composition: slightly enlarge the castle and shift it left so its illuminated clock spire is about 44% from the left, with a full view of all of the spires against a luminous mid-blue star-filled sky. A distant narrow waterfall running off the cliff. The moon and silver-rimmed clouds are over on the upper left third with a subtle magical trail of Milky Way in deep midnight sapphire. The waterline is about 63% down, keep the bottom left and middle of the image OPEN DARK LAKE with elegant gold reflections and nothing in front of it. The far left 18% of the image should be dark and visually simple to accommodate desktop shortcuts. Richly layered pine-clad mountain glens, mist between them and silver moonlight on the far lake. Use the same rich deep blues and many warm amber candlelit windows with a sense of depth and atmosphere.
+Foreground storytelling: On the lower RIGHT on an old stone landing, an ORIGINAL young adult woman wizard seen from the back, a solitary full-length figure in an elegant floor-length black traveling school cloak with a few subtle embroidered gold star constellations, burgundy hood down on her shoulders, a burgundy scarf with thin gold pinstripes, long midnight-black hair braided into a single thick braid fastened with a gold crescent hair clasp. She looks out towards the college, her face hidden. In her raised hand she holds a thin tapered wooden magic wand pointing diagonally up towards the sky to her left, tip shining a single tiny warm gold star, no large magical effects. Set her head just over a third down from the top at x=79%, to the right of the castle, bottom of cloak almost to the bottom edge of the picture. Anatomically correct scale, backlit silhouette with beautiful fine silver edge-light on hair and gold light on fabric folds. No overlap with castle. Her small sleek black cat with glowing gold eyes sits next to her on an old weathered steamer trunk with brass fittings and leather straps; a beautiful little brass lantern with one warm candle glowing next to them. A few slender grasses lit around the edges of the landing, delicate pine needles draping into the upper right corner. The far side of the lake and the school across the lake are the destination. Emphasize the majestic environment as well as the quiet sense of anticipation, wonder and warmth.
+High end live action cinematography, luxurious production design, subtle film grain and atmospheric haze, exquisitely realistic materials. Never cartoon or anime. Avoid logos, type, lettering, UI, badges, excessive light effects, large airborne sparks, other people, boats, distortion, clipping the head or the tower, extra arms or hands.

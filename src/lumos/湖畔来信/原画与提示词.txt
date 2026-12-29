@@ -1,0 +1,10 @@
+《湖畔来信》静态壁纸
+
+工作底图为湖畔·流光高清版的 2560 × 1600 静帧。使用内置 ImageGen，以原画右侧人物区域为编辑对象，用电影《哈利·波特与火焰杯》中的服装剧照作参考，绘制不露脸的原创男巫背影。只将人物区域放回原图，保留原图其余部分。最终使用 Lanczos 放大导出 3840 × 2400 PNG。原画未在这一像素尺寸原生绘制。
+
+服装参考
+https://craftsfromaravenclaw.blogspot.com/2012/09/knitting-in-potter-goblet-of-fire.html
+https://4.bp.blogspot.com/-sXvLXAqkLps/UF-DBjfoFnI/AAAAAAAABVg/LyTouj7b2i4/s1600/936full-harry-potter-and-the-goblet-of-fire-screenshot.jpg
+
+内置 ImageGen 最终提示词
+Static desktop wallpaper art. Inpaint the figure only. Use the supplied first image as the precise edit target. Keep size, framing, pose, lighting, color, hand and wand where they are. This portrait 2:3 tile is going back into a wider picture. Transform the single braided witch into a young ADULT male wizard from behind in a Harry Potter-inspired Hogwarts uniform. A fully anonymous rear view, zero visible face. Slim adult male build, a tousled unruly mop of short dark hair with wispy curls above the nape, warm golden highlights at the hair edges. The second image is a clothing swatch reference only for the black fabric and deep red knit scarf with fine pairs of gold stripes. Do not depict a real person or reproduce any likeness. Let one end of the crimson and gold Gryffindor scarf with wool fringe hang down his back above a beautifully draped long black hooded school robe. No embroidery. The heavy robe has natural, straight, long folds ending just above black shoes. The adult wizard is standing gazing toward the lake. Keep the original hand holding the same glowing raised wand. Do not touch anything else. Same cinematic fantasy illustration style, maximum crisp fabric and hair detail, beautiful realistic rim lighting and physical shadows. Preserve the exact background mountain silhouettes, stars, water, golden snitch, pine branches, cat, lantern, trunk, path, stones, and air around him. No visual changes to the scenery. Identical framing, no text.
